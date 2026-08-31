@@ -22,27 +22,27 @@ pub fn read_metadata(path: &Path) -> Result<Metadata> {
     let tagged_file = Probe::open(path)?.read()?;
     let mut meta = Metadata::default();
 
-    let tag = &tagged_file.first_tag().unwrap();
-
-    meta.title = tag.title().unwrap().to_string();
-    // pictures are too big for now
-    //meta.pictures = tag.pictures().iter().map(|a| base64::encode(a.as_ape_bytes())).collect();
-
     let properties = tagged_file.properties();
     meta.duration = properties.duration();
 
-    let mut pguid = tag.get_strings(&ItemKey::PodcastGlobalUniqueID).peekable();
+    if let Some(tag) = tagged_file.first_tag() {
+        meta.title = tag.title().unwrap_or("").to_string();
+        // pictures are too big for now
+        //meta.pictures = tag.pictures().iter().map(|a| base64::encode(a.as_ape_bytes())).collect();
 
-    let mut id = String::new();
-    while let Some(p) = pguid.next() {
-        id.push_str(p);
-        let next = pguid.peek();
-        if next.is_some() {
-            id.push('/')
+        let mut pguid = tag.get_strings(&ItemKey::PodcastGlobalUniqueID).peekable();
+
+        let mut id = String::new();
+        while let Some(p) = pguid.next() {
+            id.push_str(p);
+            let next = pguid.peek();
+            if next.is_some() {
+                id.push('/')
+            }
         }
-    }
 
-    meta.unique_id = id;
+        meta.unique_id = id;
+    }
 
     Ok(meta)
 }
